@@ -70,10 +70,93 @@ function handlePublicBackendApi(app) {
       }
     });
 
+    // ============================================
+    // BROWSE MENU (Public - No Auth Required)
+    // ============================================
 
+    // GET /api/v1/trucks/view - View all available trucks
+    app.get('/api/v1/trucks/view', async (req, res) => {
+      try {
+        const trucks = await db.select(
+          't.*',
+          db.raw('COUNT(DISTINCT m."itemId") as "menuItemCount"')
+        )
+          .from({ t: 'FoodTruck.Trucks' })
+          .leftJoin('FoodTruck.MenuItems as m', 't.truckId', 'm.truckId')
+          .where('t.truckStatus', 'available')
+          .groupBy('t.truckId')
+          .orderBy('t.truckName', 'asc');
 
+        return res.status(200).json({ trucks });
+      } catch (error) {
+        console.error('Error fetching trucks:', error.message);
+        return res.status(500).json({ error: 'Failed to fetch trucks' });
+      }
+    });
+
+    // GET /api/v1/menuItem/truck/:truckId - View truck's menu
+    app.get('/api/v1/menuItem/truck/:truckId', async (req, res) => {
+      try {
+        const { truckId } = req.params;
+
+        const truck = await db.select('*')
+          .from('FoodTruck.Trucks')
+          .where('truckId', parseInt(truckId))
+          .first();
+
+        if (!truck) {
+          return res.status(404).json({ error: 'Truck not found' });
+        }
+
+        const menuItems = await db.select('*')
+          .from('FoodTruck.MenuItems')
+          .where({ truckId: parseInt(truckId), status: 'available' })
+          .orderBy('category', 'asc');
+
+        return res.status(200).json({ 
+          truck,
+          menuItems 
+        });
+      } catch (error) {
+        console.error('Error fetching truck menu:', error.message);
+        return res.status(500).json({ error: 'Failed to fetch truck menu' });
+      }
+    });
+
+    // GET /api/v1/menuItem/truck/:truckId/category/:category - Search menu by category
+    app.get('/api/v1/menuItem/truck/:truckId/category/:category', async (req, res) => {
+      try {
+        const { truckId, category } = req.params;
+
+        const truck = await db.select('*')
+          .from('FoodTruck.Trucks')
+          .where('truckId', parseInt(truckId))
+          .first();
+
+        if (!truck) {
+          return res.status(404).json({ error: 'Truck not found' });
+        }
+
+        const menuItems = await db.select('*')
+          .from('FoodTruck.MenuItems')
+          .where({ 
+            truckId: parseInt(truckId), 
+            category: category,
+            status: 'available' 
+          })
+          .orderBy('name', 'asc');
+
+        return res.status(200).json({ 
+          truck,
+          category,
+          menuItems 
+        });
+      } catch (error) {
+        console.error('Error searching menu by category:', error.message);
+        return res.status(500).json({ error: 'Failed to search menu' });
+      }
+    });
 
 };
-
 
 module.exports = {handlePublicBackendApi};
