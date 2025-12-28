@@ -4,11 +4,11 @@ $(document).ready(function(){
     $("#register").click(function() {
       const name = $('#name').val();
       const email = $('#email').val();
-      const country = $('#country').val();
       const birthDate = $('#date').val();
+      const role = $('#role').val();
       const password = $('#password').val();
 
-      if(!name || !email || !country || !birthDate || !password){
+      if(!name || !email || !birthDate || !role || !password){
           alert("Enter all fields")
           return;
       }
@@ -17,6 +17,7 @@ $(document).ready(function(){
         name,
         email,
         birthDate,
+        role,
         password
       };
 
